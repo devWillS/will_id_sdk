@@ -31,8 +31,26 @@ mixin _$WillIdConfig {
   /// 要求するOAuth2スコープ
   List<String> get scopes => throw _privateConstructorUsedError;
 
-  /// OAuth2認可エンドポイントのパス
-  String get authorizePath => throw _privateConstructorUsedError;
+  /// OAuth2認可エンドポイントのパス（デフォルト: '/oauth2/authorize'）
+  String get authorizeEndpointPath => throw _privateConstructorUsedError;
+
+  /// トークンエンドポイントのパス（デフォルト: '/oauth2/token'）
+  ///
+  /// Will ID サーバーの構成に応じて変更可能。
+  String get tokenEndpointPath => throw _privateConstructorUsedError;
+
+  /// InAppWebView の User-Agent カスタマイズ（null でデフォルト）
+  String? get webViewUserAgent => throw _privateConstructorUsedError;
+
+  /// InAppWebView で JavaScript を有効にするか（デフォルト: true）
+  bool get webViewJavaScriptEnabled => throw _privateConstructorUsedError;
+
+  /// InAppWebView で Cookie を有効にするか（デフォルト: true）
+  bool get webViewCookieEnabled => throw _privateConstructorUsedError;
+
+  /// InAppWebView のカスタム設定（上級者向け）
+  InAppWebViewSettings? get webViewCustomSettings =>
+      throw _privateConstructorUsedError;
 
   /// Create a copy of WillIdConfig
   /// with the given fields replaced by the non-null parameter values.
@@ -53,7 +71,12 @@ abstract class $WillIdConfigCopyWith<$Res> {
       String authBaseUrl,
       String apiBaseUrl,
       List<String> scopes,
-      String authorizePath});
+      String authorizeEndpointPath,
+      String tokenEndpointPath,
+      String? webViewUserAgent,
+      bool webViewJavaScriptEnabled,
+      bool webViewCookieEnabled,
+      InAppWebViewSettings? webViewCustomSettings});
 }
 
 /// @nodoc
@@ -76,7 +99,12 @@ class _$WillIdConfigCopyWithImpl<$Res, $Val extends WillIdConfig>
     Object? authBaseUrl = null,
     Object? apiBaseUrl = null,
     Object? scopes = null,
-    Object? authorizePath = null,
+    Object? authorizeEndpointPath = null,
+    Object? tokenEndpointPath = null,
+    Object? webViewUserAgent = freezed,
+    Object? webViewJavaScriptEnabled = null,
+    Object? webViewCookieEnabled = null,
+    Object? webViewCustomSettings = freezed,
   }) {
     return _then(_value.copyWith(
       clientId: null == clientId
@@ -99,10 +127,30 @@ class _$WillIdConfigCopyWithImpl<$Res, $Val extends WillIdConfig>
           ? _value.scopes
           : scopes // ignore: cast_nullable_to_non_nullable
               as List<String>,
-      authorizePath: null == authorizePath
-          ? _value.authorizePath
-          : authorizePath // ignore: cast_nullable_to_non_nullable
+      authorizeEndpointPath: null == authorizeEndpointPath
+          ? _value.authorizeEndpointPath
+          : authorizeEndpointPath // ignore: cast_nullable_to_non_nullable
               as String,
+      tokenEndpointPath: null == tokenEndpointPath
+          ? _value.tokenEndpointPath
+          : tokenEndpointPath // ignore: cast_nullable_to_non_nullable
+              as String,
+      webViewUserAgent: freezed == webViewUserAgent
+          ? _value.webViewUserAgent
+          : webViewUserAgent // ignore: cast_nullable_to_non_nullable
+              as String?,
+      webViewJavaScriptEnabled: null == webViewJavaScriptEnabled
+          ? _value.webViewJavaScriptEnabled
+          : webViewJavaScriptEnabled // ignore: cast_nullable_to_non_nullable
+              as bool,
+      webViewCookieEnabled: null == webViewCookieEnabled
+          ? _value.webViewCookieEnabled
+          : webViewCookieEnabled // ignore: cast_nullable_to_non_nullable
+              as bool,
+      webViewCustomSettings: freezed == webViewCustomSettings
+          ? _value.webViewCustomSettings
+          : webViewCustomSettings // ignore: cast_nullable_to_non_nullable
+              as InAppWebViewSettings?,
     ) as $Val);
   }
 }
@@ -121,7 +169,12 @@ abstract class _$$WillIdConfigImplCopyWith<$Res>
       String authBaseUrl,
       String apiBaseUrl,
       List<String> scopes,
-      String authorizePath});
+      String authorizeEndpointPath,
+      String tokenEndpointPath,
+      String? webViewUserAgent,
+      bool webViewJavaScriptEnabled,
+      bool webViewCookieEnabled,
+      InAppWebViewSettings? webViewCustomSettings});
 }
 
 /// @nodoc
@@ -142,7 +195,12 @@ class __$$WillIdConfigImplCopyWithImpl<$Res>
     Object? authBaseUrl = null,
     Object? apiBaseUrl = null,
     Object? scopes = null,
-    Object? authorizePath = null,
+    Object? authorizeEndpointPath = null,
+    Object? tokenEndpointPath = null,
+    Object? webViewUserAgent = freezed,
+    Object? webViewJavaScriptEnabled = null,
+    Object? webViewCookieEnabled = null,
+    Object? webViewCustomSettings = freezed,
   }) {
     return _then(_$WillIdConfigImpl(
       clientId: null == clientId
@@ -165,10 +223,30 @@ class __$$WillIdConfigImplCopyWithImpl<$Res>
           ? _value._scopes
           : scopes // ignore: cast_nullable_to_non_nullable
               as List<String>,
-      authorizePath: null == authorizePath
-          ? _value.authorizePath
-          : authorizePath // ignore: cast_nullable_to_non_nullable
+      authorizeEndpointPath: null == authorizeEndpointPath
+          ? _value.authorizeEndpointPath
+          : authorizeEndpointPath // ignore: cast_nullable_to_non_nullable
               as String,
+      tokenEndpointPath: null == tokenEndpointPath
+          ? _value.tokenEndpointPath
+          : tokenEndpointPath // ignore: cast_nullable_to_non_nullable
+              as String,
+      webViewUserAgent: freezed == webViewUserAgent
+          ? _value.webViewUserAgent
+          : webViewUserAgent // ignore: cast_nullable_to_non_nullable
+              as String?,
+      webViewJavaScriptEnabled: null == webViewJavaScriptEnabled
+          ? _value.webViewJavaScriptEnabled
+          : webViewJavaScriptEnabled // ignore: cast_nullable_to_non_nullable
+              as bool,
+      webViewCookieEnabled: null == webViewCookieEnabled
+          ? _value.webViewCookieEnabled
+          : webViewCookieEnabled // ignore: cast_nullable_to_non_nullable
+              as bool,
+      webViewCustomSettings: freezed == webViewCustomSettings
+          ? _value.webViewCustomSettings
+          : webViewCustomSettings // ignore: cast_nullable_to_non_nullable
+              as InAppWebViewSettings?,
     ));
   }
 }
@@ -182,7 +260,12 @@ class _$WillIdConfigImpl extends _WillIdConfig {
       this.authBaseUrl = 'https://devwill.net',
       this.apiBaseUrl = 'https://api.devwill.net',
       final List<String> scopes = const ['openid', 'profile', 'email'],
-      this.authorizePath = '/oauth/authorize'})
+      this.authorizeEndpointPath = '/oauth2/authorize',
+      this.tokenEndpointPath = '/oauth2/token',
+      this.webViewUserAgent,
+      this.webViewJavaScriptEnabled = true,
+      this.webViewCookieEnabled = true,
+      this.webViewCustomSettings})
       : _scopes = scopes,
         super._();
 
@@ -216,14 +299,39 @@ class _$WillIdConfigImpl extends _WillIdConfig {
     return EqualUnmodifiableListView(_scopes);
   }
 
-  /// OAuth2認可エンドポイントのパス
+  /// OAuth2認可エンドポイントのパス（デフォルト: '/oauth2/authorize'）
   @override
   @JsonKey()
-  final String authorizePath;
+  final String authorizeEndpointPath;
+
+  /// トークンエンドポイントのパス（デフォルト: '/oauth2/token'）
+  ///
+  /// Will ID サーバーの構成に応じて変更可能。
+  @override
+  @JsonKey()
+  final String tokenEndpointPath;
+
+  /// InAppWebView の User-Agent カスタマイズ（null でデフォルト）
+  @override
+  final String? webViewUserAgent;
+
+  /// InAppWebView で JavaScript を有効にするか（デフォルト: true）
+  @override
+  @JsonKey()
+  final bool webViewJavaScriptEnabled;
+
+  /// InAppWebView で Cookie を有効にするか（デフォルト: true）
+  @override
+  @JsonKey()
+  final bool webViewCookieEnabled;
+
+  /// InAppWebView のカスタム設定（上級者向け）
+  @override
+  final InAppWebViewSettings? webViewCustomSettings;
 
   @override
   String toString() {
-    return 'WillIdConfig(clientId: $clientId, redirectUri: $redirectUri, authBaseUrl: $authBaseUrl, apiBaseUrl: $apiBaseUrl, scopes: $scopes, authorizePath: $authorizePath)';
+    return 'WillIdConfig(clientId: $clientId, redirectUri: $redirectUri, authBaseUrl: $authBaseUrl, apiBaseUrl: $apiBaseUrl, scopes: $scopes, authorizeEndpointPath: $authorizeEndpointPath, tokenEndpointPath: $tokenEndpointPath, webViewUserAgent: $webViewUserAgent, webViewJavaScriptEnabled: $webViewJavaScriptEnabled, webViewCookieEnabled: $webViewCookieEnabled, webViewCustomSettings: $webViewCustomSettings)';
   }
 
   @override
@@ -240,8 +348,19 @@ class _$WillIdConfigImpl extends _WillIdConfig {
             (identical(other.apiBaseUrl, apiBaseUrl) ||
                 other.apiBaseUrl == apiBaseUrl) &&
             const DeepCollectionEquality().equals(other._scopes, _scopes) &&
-            (identical(other.authorizePath, authorizePath) ||
-                other.authorizePath == authorizePath));
+            (identical(other.authorizeEndpointPath, authorizeEndpointPath) ||
+                other.authorizeEndpointPath == authorizeEndpointPath) &&
+            (identical(other.tokenEndpointPath, tokenEndpointPath) ||
+                other.tokenEndpointPath == tokenEndpointPath) &&
+            (identical(other.webViewUserAgent, webViewUserAgent) ||
+                other.webViewUserAgent == webViewUserAgent) &&
+            (identical(
+                    other.webViewJavaScriptEnabled, webViewJavaScriptEnabled) ||
+                other.webViewJavaScriptEnabled == webViewJavaScriptEnabled) &&
+            (identical(other.webViewCookieEnabled, webViewCookieEnabled) ||
+                other.webViewCookieEnabled == webViewCookieEnabled) &&
+            (identical(other.webViewCustomSettings, webViewCustomSettings) ||
+                other.webViewCustomSettings == webViewCustomSettings));
   }
 
   @override
@@ -252,7 +371,12 @@ class _$WillIdConfigImpl extends _WillIdConfig {
       authBaseUrl,
       apiBaseUrl,
       const DeepCollectionEquality().hash(_scopes),
-      authorizePath);
+      authorizeEndpointPath,
+      tokenEndpointPath,
+      webViewUserAgent,
+      webViewJavaScriptEnabled,
+      webViewCookieEnabled,
+      webViewCustomSettings);
 
   /// Create a copy of WillIdConfig
   /// with the given fields replaced by the non-null parameter values.
@@ -270,7 +394,12 @@ abstract class _WillIdConfig extends WillIdConfig {
       final String authBaseUrl,
       final String apiBaseUrl,
       final List<String> scopes,
-      final String authorizePath}) = _$WillIdConfigImpl;
+      final String authorizeEndpointPath,
+      final String tokenEndpointPath,
+      final String? webViewUserAgent,
+      final bool webViewJavaScriptEnabled,
+      final bool webViewCookieEnabled,
+      final InAppWebViewSettings? webViewCustomSettings}) = _$WillIdConfigImpl;
   const _WillIdConfig._() : super._();
 
   /// OAuth2クライアントID
@@ -293,9 +422,31 @@ abstract class _WillIdConfig extends WillIdConfig {
   @override
   List<String> get scopes;
 
-  /// OAuth2認可エンドポイントのパス
+  /// OAuth2認可エンドポイントのパス（デフォルト: '/oauth2/authorize'）
   @override
-  String get authorizePath;
+  String get authorizeEndpointPath;
+
+  /// トークンエンドポイントのパス（デフォルト: '/oauth2/token'）
+  ///
+  /// Will ID サーバーの構成に応じて変更可能。
+  @override
+  String get tokenEndpointPath;
+
+  /// InAppWebView の User-Agent カスタマイズ（null でデフォルト）
+  @override
+  String? get webViewUserAgent;
+
+  /// InAppWebView で JavaScript を有効にするか（デフォルト: true）
+  @override
+  bool get webViewJavaScriptEnabled;
+
+  /// InAppWebView で Cookie を有効にするか（デフォルト: true）
+  @override
+  bool get webViewCookieEnabled;
+
+  /// InAppWebView のカスタム設定（上級者向け）
+  @override
+  InAppWebViewSettings? get webViewCustomSettings;
 
   /// Create a copy of WillIdConfig
   /// with the given fields replaced by the non-null parameter values.

@@ -25,20 +25,6 @@ class AuthServerException extends AuthException {
   final String? errorDescription;
 }
 
-/// トークン交換に失敗した
-class TokenExchangeException extends AuthException {
-  const TokenExchangeException(super.message, {this.statusCode});
-
-  final int? statusCode;
-}
-
-/// トークンリフレッシュに失敗した
-class TokenRefreshException extends AuthException {
-  const TokenRefreshException(super.message, {this.statusCode});
-
-  final int? statusCode;
-}
-
 /// セッションが存在しない（未ログイン）
 class NoSessionException extends AuthException {
   const NoSessionException() : super('セッションが存在しません。ログインしてください。');
@@ -54,14 +40,61 @@ class PkceException extends AuthException {
   const PkceException(super.message);
 }
 
-/// リダイレクトURIのオープンに失敗した
-class LaunchUrlException extends AuthException {
-  const LaunchUrlException(super.message);
-}
+// =============================================================================
+// 新フロー（id_token）向け例外クラス
+// =============================================================================
 
-/// APIリクエストに失敗した
-class ApiException extends AuthException {
-  const ApiException(super.message, {this.statusCode});
+/// Will ID サーバーへのトークンリクエスト失敗（Step 1: code → id_token）
+class TokenExchangeException extends AuthException {
+  const TokenExchangeException({
+    this.statusCode,
+    this.responseBody,
+    String? message,
+  }) : super(message ?? 'Failed to exchange code for id_token');
 
   final int? statusCode;
+  final String? responseBody;
+}
+
+/// id_token がトークンレスポンスに含まれない
+class MissingIdTokenException extends AuthException {
+  const MissingIdTokenException()
+      : super('id_token not found in token response');
+}
+
+/// バックエンドへの id_token 送信失敗（Step 2: id_token → Sanctum token）
+class BackendAuthException extends AuthException {
+  const BackendAuthException({
+    this.statusCode,
+    this.responseBody,
+    String? message,
+  }) : super(message ?? 'Failed to authenticate with backend');
+
+  final int? statusCode;
+  final String? responseBody;
+}
+
+/// Will ID 連携時の 409 Conflict（既に連携済み）
+class AlreadyLinkedException extends AuthException {
+  const AlreadyLinkedException()
+      : super('Will ID is already linked to this account');
+}
+
+/// Will ID 連携解除時の権限エラー
+class UnlinkPermissionException extends AuthException {
+  const UnlinkPermissionException()
+      : super('Insufficient permissions to unlink Will ID');
+}
+
+/// WebView の認可タイムアウト
+class AuthorizationTimeoutException extends AuthException {
+  const AuthorizationTimeoutException() : super('Authorization timed out');
+}
+
+/// ネットワークエラー（Dio の ConnectionError 等をラップ）
+class NetworkException extends AuthException {
+  const NetworkException({this.originalError, String? message})
+      : super(message ?? 'Network error occurred');
+
+  final dynamic originalError;
 }
