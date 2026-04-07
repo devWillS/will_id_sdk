@@ -1,9 +1,11 @@
 /// Will ID SDK - OAuth2認証SDK for KIRAQ, tsumreco, conan_tcg
 library;
 
-// 認証クライアント（公開API）
+// 認証クライアント・WebView（公開API）
 export 'src/auth/auth_exception.dart';
 export 'src/auth/backend_auth_client.dart';
+export 'src/auth/will_id_webview.dart';
+export 'src/auth/will_id_auth_notifier.dart';
 
 // データモデル
 export 'src/models/app_session.dart';

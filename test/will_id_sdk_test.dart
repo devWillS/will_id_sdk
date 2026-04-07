@@ -149,4 +149,29 @@ void main() {
       expect(result.codeVerifier, 'verifier-xyz');
     });
   });
+
+  group('WillIdAuthState', () {
+    test('デフォルト状態は initial', () {
+      const state = WillIdAuthState();
+      expect(state.status, WillIdAuthStatus.initial);
+      expect(state.session, isNull);
+      expect(state.error, isNull);
+    });
+
+    test('copyWith で status を変更できる', () {
+      const state = WillIdAuthState();
+      final updated = state.copyWith(status: WillIdAuthStatus.authenticated);
+      expect(updated.status, WillIdAuthStatus.authenticated);
+      expect(updated.session, isNull);
+    });
+
+    test('copyWith で session と error を設定できる', () {
+      const session = AppSession(token: 'tok', willIdLinked: true);
+      const error = NoSessionException();
+      const state = WillIdAuthState();
+      final updated = state.copyWith(session: session, error: error);
+      expect(updated.session?.token, 'tok');
+      expect(updated.error, isA<NoSessionException>());
+    });
+  });
 }
