@@ -1,0 +1,63 @@
+import 'package:freezed_annotation/freezed_annotation.dart';
+
+part 'will_id_config.freezed.dart';
+
+/// Will ID OAuth2認証の設定
+@freezed
+class WillIdConfig with _$WillIdConfig {
+  const WillIdConfig._();
+
+  const factory WillIdConfig({
+    /// OAuth2クライアントID
+    required String clientId,
+
+    /// 認証後のリダイレクトURI（カスタムスキーム）
+    required String redirectUri,
+
+    /// Will ID認証サーバーのベースURL
+    @Default('https://devwill.net') String authBaseUrl,
+
+    /// Will ID APIのベースURL
+    @Default('https://api.devwill.net') String apiBaseUrl,
+
+    /// 要求するOAuth2スコープ
+    @Default(['openid', 'profile', 'email']) List<String> scopes,
+
+    /// OAuth2認可エンドポイントのパス
+    @Default('/oauth/authorize') String authorizePath,
+  }) = _WillIdConfig;
+
+  /// dart-define 環境変数から設定を読み込む
+  ///
+  /// ```sh
+  /// flutter run --dart-define=willIdClientId=xxx --dart-define=willIdRedirectUri=xxx
+  /// ```
+  factory WillIdConfig.fromEnvironment({
+    String authBaseUrl = 'https://devwill.net',
+    String apiBaseUrl = 'https://api.devwill.net',
+    List<String> scopes = const ['openid', 'profile', 'email'],
+    String authorizePath = '/oauth/authorize',
+  }) {
+    const clientId = String.fromEnvironment('willIdClientId');
+    const redirectUri = String.fromEnvironment('willIdRedirectUri');
+    const issuer = String.fromEnvironment('willIdIssuer');
+
+    if (clientId.isEmpty || redirectUri.isEmpty) {
+      throw ArgumentError(
+        'willIdClientId と willIdRedirectUri は --dart-define で指定してください。',
+      );
+    }
+
+    return WillIdConfig(
+      clientId: clientId,
+      redirectUri: redirectUri,
+      authBaseUrl: issuer.isNotEmpty ? issuer : authBaseUrl,
+      apiBaseUrl: apiBaseUrl,
+      scopes: scopes,
+      authorizePath: authorizePath,
+    );
+  }
+
+  /// 認可エンドポイントの完全URL
+  String get authorizeUrl => '$authBaseUrl$authorizePath';
+}

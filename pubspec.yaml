@@ -1,0 +1,28 @@
+name: will_id_sdk
+description: "OAuth2認証SDK for KIRAQ, tsumreco, conan_tcg"
+version: 0.1.0
+homepage:
+
+environment:
+  sdk: ^3.5.0
+  flutter: ">=3.24.0"
+
+dependencies:
+  flutter:
+    sdk: flutter
+  flutter_secure_storage: ^9.0.0
+  http: ^1.1.0
+  flutter_riverpod: ^2.4.0
+  freezed_annotation: ^2.4.0
+  json_annotation: ^4.9.0
+  url_launcher: ^6.2.0
+  crypto: ^3.0.0
+
+dev_dependencies:
+  flutter_test:
+    sdk: flutter
+  flutter_lints: ^5.0.0
+  build_runner: ^2.4.0
+  freezed: ^2.4.0
+  json_serializable: ^6.7.0
+  mocktail: ^1.0.0
