@@ -6,7 +6,6 @@ import '../config/example_config.dart';
 /// SDK設定画面
 ///
 /// clientId, redirectUri, authBaseUrl 等を入力・保存できる。
-/// 保存後はアプリを再起動するか、ホームに戻ると設定が反映される。
 class SettingsScreen extends ConsumerStatefulWidget {
   const SettingsScreen({super.key});
 
@@ -20,11 +19,9 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
   late TextEditingController _clientIdCtrl;
   late TextEditingController _redirectUriCtrl;
   late TextEditingController _authBaseUrlCtrl;
-  late TextEditingController _authorizePathCtrl;
-  late TextEditingController _apiBaseUrlCtrl;
+  late TextEditingController _authorizeEndpointPathCtrl;
   late TextEditingController _backendBaseUrlCtrl;
   late TextEditingController _callbackPathCtrl;
-  late bool _useBackendFlow;
 
   bool _saved = false;
 
@@ -35,11 +32,10 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
     _clientIdCtrl = TextEditingController(text: config.clientId);
     _redirectUriCtrl = TextEditingController(text: config.redirectUri);
     _authBaseUrlCtrl = TextEditingController(text: config.authBaseUrl);
-    _authorizePathCtrl = TextEditingController(text: config.authorizePath);
-    _apiBaseUrlCtrl = TextEditingController(text: config.apiBaseUrl);
+    _authorizeEndpointPathCtrl =
+        TextEditingController(text: config.authorizeEndpointPath);
     _backendBaseUrlCtrl = TextEditingController(text: config.backendBaseUrl);
     _callbackPathCtrl = TextEditingController(text: config.callbackPath);
-    _useBackendFlow = config.useBackendFlow;
   }
 
   @override
@@ -47,8 +43,7 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
     _clientIdCtrl.dispose();
     _redirectUriCtrl.dispose();
     _authBaseUrlCtrl.dispose();
-    _authorizePathCtrl.dispose();
-    _apiBaseUrlCtrl.dispose();
+    _authorizeEndpointPathCtrl.dispose();
     _backendBaseUrlCtrl.dispose();
     _callbackPathCtrl.dispose();
     super.dispose();
@@ -61,11 +56,9 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
       clientId: _clientIdCtrl.text.trim(),
       redirectUri: _redirectUriCtrl.text.trim(),
       authBaseUrl: _authBaseUrlCtrl.text.trim(),
-      authorizePath: _authorizePathCtrl.text.trim(),
-      apiBaseUrl: _apiBaseUrlCtrl.text.trim(),
+      authorizeEndpointPath: _authorizeEndpointPathCtrl.text.trim(),
       backendBaseUrl: _backendBaseUrlCtrl.text.trim(),
       callbackPath: _callbackPathCtrl.text.trim(),
-      useBackendFlow: _useBackendFlow,
     );
 
     await ref.read(exampleConfigProvider.notifier).update(config);
@@ -74,7 +67,7 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
     if (mounted) {
       ScaffoldMessenger.of(context).showSnackBar(
         const SnackBar(
-          content: Text('設定を保存しました。戻って反映してください。'),
+          content: Text('設定を保存しました。アプリを再起動すると反映されます。'),
           behavior: SnackBarBehavior.floating,
         ),
       );
@@ -107,11 +100,9 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
       _clientIdCtrl.text = config.clientId;
       _redirectUriCtrl.text = config.redirectUri;
       _authBaseUrlCtrl.text = config.authBaseUrl;
-      _authorizePathCtrl.text = config.authorizePath;
-      _apiBaseUrlCtrl.text = config.apiBaseUrl;
+      _authorizeEndpointPathCtrl.text = config.authorizeEndpointPath;
       _backendBaseUrlCtrl.text = config.backendBaseUrl;
       _callbackPathCtrl.text = config.callbackPath;
-      _useBackendFlow = config.useBackendFlow;
       _saved = false;
     });
   }
@@ -141,7 +132,7 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
             _RequiredField(
               controller: _clientIdCtrl,
               label: 'Client ID',
-              hint: 'Will IDから発行されたクライアントID',
+              hint: 'Will ID から発行されたクライアント ID',
             ),
             const SizedBox(height: 12),
             _RequiredField(
@@ -151,7 +142,7 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
             ),
             const SizedBox(height: 24),
 
-            // === サーバー設定 ===
+            // === Will ID サーバー設定 ===
             _SectionHeader(title: 'Will ID サーバー設定'),
             const SizedBox(height: 8),
             _OptionalField(
@@ -161,42 +152,26 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
             ),
             const SizedBox(height: 12),
             _OptionalField(
-              controller: _authorizePathCtrl,
-              label: 'Authorize Path',
-              hint: '/oauth/authorize',
-            ),
-            const SizedBox(height: 12),
-            _OptionalField(
-              controller: _apiBaseUrlCtrl,
-              label: 'API Base URL',
-              hint: 'https://api.devwill.net',
+              controller: _authorizeEndpointPathCtrl,
+              label: 'Authorize Endpoint Path',
+              hint: '/oauth2/authorize',
             ),
             const SizedBox(height: 24),
 
-            // === バックエンド仲介型フロー ===
-            _SectionHeader(title: 'バックエンド仲介型フロー'),
+            // === バックエンド設定 ===
+            _SectionHeader(title: 'バックエンド設定'),
             const SizedBox(height: 8),
-            SwitchListTile(
-              title: const Text('バックエンド仲介型フローを使用'),
-              subtitle: const Text('自社バックエンド経由でアプリトークンを取得'),
-              value: _useBackendFlow,
-              onChanged: (value) => setState(() => _useBackendFlow = value),
-              contentPadding: EdgeInsets.zero,
+            _RequiredField(
+              controller: _backendBaseUrlCtrl,
+              label: 'Backend Base URL',
+              hint: 'https://api.myapp.com',
             ),
-            if (_useBackendFlow) ...[
-              const SizedBox(height: 12),
-              _OptionalField(
-                controller: _backendBaseUrlCtrl,
-                label: 'Backend Base URL',
-                hint: 'https://api.myapp.com',
-              ),
-              const SizedBox(height: 12),
-              _OptionalField(
-                controller: _callbackPathCtrl,
-                label: 'Callback Path',
-                hint: '/api/auth/willid/callback',
-              ),
-            ],
+            const SizedBox(height: 12),
+            _OptionalField(
+              controller: _callbackPathCtrl,
+              label: 'Callback Path',
+              hint: '/auth/willid/callback',
+            ),
             const SizedBox(height: 32),
 
             // === 保存ボタン ===
@@ -222,7 +197,7 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                       const SizedBox(width: 8),
                       Expanded(
                         child: Text(
-                          '設定が保存されました。戻るボタンで反映されます。',
+                          '設定が保存されました。アプリを再起動すると反映されます。',
                           style: TextStyle(
                             color: theme.colorScheme.onPrimaryContainer,
                           ),

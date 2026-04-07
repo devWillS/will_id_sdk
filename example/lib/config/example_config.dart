@@ -7,21 +7,17 @@ class ExampleConfig {
     this.clientId = '',
     this.redirectUri = '',
     this.authBaseUrl = 'https://devwill.net',
-    this.authorizePath = '/oauth/authorize',
-    this.apiBaseUrl = 'https://api.devwill.net',
+    this.authorizeEndpointPath = '/oauth2/authorize',
     this.backendBaseUrl = '',
-    this.callbackPath = '/api/auth/willid/callback',
-    this.useBackendFlow = false,
+    this.callbackPath = '/auth/willid/callback',
   });
 
   final String clientId;
   final String redirectUri;
   final String authBaseUrl;
-  final String authorizePath;
-  final String apiBaseUrl;
+  final String authorizeEndpointPath;
   final String backendBaseUrl;
   final String callbackPath;
-  final bool useBackendFlow;
 
   bool get isConfigured => clientId.isNotEmpty && redirectUri.isNotEmpty;
   bool get isBackendConfigured => isConfigured && backendBaseUrl.isNotEmpty;
@@ -30,21 +26,18 @@ class ExampleConfig {
     String? clientId,
     String? redirectUri,
     String? authBaseUrl,
-    String? authorizePath,
-    String? apiBaseUrl,
+    String? authorizeEndpointPath,
     String? backendBaseUrl,
     String? callbackPath,
-    bool? useBackendFlow,
   }) {
     return ExampleConfig(
       clientId: clientId ?? this.clientId,
       redirectUri: redirectUri ?? this.redirectUri,
       authBaseUrl: authBaseUrl ?? this.authBaseUrl,
-      authorizePath: authorizePath ?? this.authorizePath,
-      apiBaseUrl: apiBaseUrl ?? this.apiBaseUrl,
+      authorizeEndpointPath:
+          authorizeEndpointPath ?? this.authorizeEndpointPath,
       backendBaseUrl: backendBaseUrl ?? this.backendBaseUrl,
       callbackPath: callbackPath ?? this.callbackPath,
-      useBackendFlow: useBackendFlow ?? this.useBackendFlow,
     );
   }
 }
@@ -60,14 +53,12 @@ class ExampleConfigStore {
       redirectUri: prefs.getString('${_prefix}redirectUri') ?? '',
       authBaseUrl:
           prefs.getString('${_prefix}authBaseUrl') ?? 'https://devwill.net',
-      authorizePath:
-          prefs.getString('${_prefix}authorizePath') ?? '/oauth/authorize',
-      apiBaseUrl:
-          prefs.getString('${_prefix}apiBaseUrl') ?? 'https://api.devwill.net',
+      authorizeEndpointPath:
+          prefs.getString('${_prefix}authorizeEndpointPath') ??
+              '/oauth2/authorize',
       backendBaseUrl: prefs.getString('${_prefix}backendBaseUrl') ?? '',
       callbackPath: prefs.getString('${_prefix}callbackPath') ??
-          '/api/auth/willid/callback',
-      useBackendFlow: prefs.getBool('${_prefix}useBackendFlow') ?? false,
+          '/auth/willid/callback',
     );
   }
 
@@ -77,11 +68,10 @@ class ExampleConfigStore {
       prefs.setString('${_prefix}clientId', config.clientId),
       prefs.setString('${_prefix}redirectUri', config.redirectUri),
       prefs.setString('${_prefix}authBaseUrl', config.authBaseUrl),
-      prefs.setString('${_prefix}authorizePath', config.authorizePath),
-      prefs.setString('${_prefix}apiBaseUrl', config.apiBaseUrl),
+      prefs.setString(
+          '${_prefix}authorizeEndpointPath', config.authorizeEndpointPath),
       prefs.setString('${_prefix}backendBaseUrl', config.backendBaseUrl),
       prefs.setString('${_prefix}callbackPath', config.callbackPath),
-      prefs.setBool('${_prefix}useBackendFlow', config.useBackendFlow),
     ]);
   }
 

@@ -3,7 +3,6 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:will_id_sdk/will_id_sdk.dart';
 
 import '../config/example_providers.dart';
-import 'settings_screen.dart';
 
 /// ホーム画面（ログイン後）
 class HomeScreen extends ConsumerWidget {
@@ -18,10 +17,7 @@ class HomeScreen extends ConsumerWidget {
           IconButton(
             icon: const Icon(Icons.settings),
             tooltip: '設定',
-            onPressed: () => Navigator.push(
-              context,
-              MaterialPageRoute(builder: (_) => const SettingsScreen()),
-            ),
+            onPressed: () => Navigator.pushNamed(context, '/settings'),
           ),
           IconButton(
             icon: const Icon(Icons.logout),
@@ -30,23 +26,15 @@ class HomeScreen extends ConsumerWidget {
           ),
         ],
       ),
-      body: RefreshIndicator(
-        onRefresh: () async {
-          ref.invalidate(exampleCurrentUserProvider);
-          ref.invalidate(exampleSupporterStatusProvider);
-        },
-        child: ListView(
-          padding: const EdgeInsets.all(16),
-          children: const [
-            _AuthStatusCard(),
-            SizedBox(height: 12),
-            _UserInfoCard(),
-            SizedBox(height: 12),
-            _SupporterStatusCard(),
-            SizedBox(height: 12),
-            _TokenInfoCard(),
-          ],
-        ),
+      body: ListView(
+        padding: const EdgeInsets.all(16),
+        children: const [
+          _AuthStatusCard(),
+          SizedBox(height: 12),
+          _SessionInfoCard(),
+          SizedBox(height: 12),
+          _WillIdLinkCard(),
+        ],
       ),
     );
   }
@@ -71,19 +59,7 @@ class HomeScreen extends ConsumerWidget {
     );
     if (confirm != true) return;
 
-    // 直接フロー
-    final authClient = ref.read(exampleAuthClientProvider);
-    if (authClient != null) {
-      await authClient.logout();
-      ref.invalidate(exampleAuthStateProvider);
-    }
-
-    // バックエンド仲介型フロー
-    final backendAuth = ref.read(exampleBackendAuthClientProvider);
-    if (backendAuth != null) {
-      await backendAuth.logout();
-      ref.invalidate(exampleAppSessionProvider);
-    }
+    await ref.read(willIdAuthProvider.notifier).logout();
   }
 }
 
@@ -93,7 +69,7 @@ class _AuthStatusCard extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final authState = ref.watch(exampleAuthStateProvider);
+    final authAsync = ref.watch(willIdAuthProvider);
     final theme = Theme.of(context);
 
     return Card(
@@ -104,7 +80,7 @@ class _AuthStatusCard extends ConsumerWidget {
           children: [
             Text('認証状態', style: theme.textTheme.titleSmall),
             const SizedBox(height: 8),
-            authState.when(
+            authAsync.when(
               loading: () => const Row(
                 children: [
                   SizedBox(
@@ -117,22 +93,21 @@ class _AuthStatusCard extends ConsumerWidget {
                 ],
               ),
               error: (e, _) => _StatusChip(
-                label:
-                    'エラー: ${e is AuthException ? e.message : e.toString()}',
+                label: 'エラー: $e',
                 color: Colors.red,
                 icon: Icons.error_outline,
               ),
-              data: (token) => token != null
-                  ? const _StatusChip(
-                      label: 'ログイン済み',
-                      color: Colors.green,
-                      icon: Icons.check_circle_outline,
-                    )
-                  : const _StatusChip(
-                      label: '未ログイン',
-                      color: Colors.orange,
-                      icon: Icons.warning_amber_outlined,
-                    ),
+              data: (state) => _StatusChip(
+                label: state.status == WillIdAuthStatus.authenticated
+                    ? 'ログイン済み'
+                    : '未ログイン',
+                color: state.status == WillIdAuthStatus.authenticated
+                    ? Colors.green
+                    : Colors.orange,
+                icon: state.status == WillIdAuthStatus.authenticated
+                    ? Icons.check_circle_outline
+                    : Icons.warning_amber_outlined,
+              ),
             ),
           ],
         ),
@@ -168,13 +143,13 @@ class _StatusChip extends StatelessWidget {
   }
 }
 
-/// ユーザー情報カード
-class _UserInfoCard extends ConsumerWidget {
-  const _UserInfoCard();
+/// セッション情報カード
+class _SessionInfoCard extends ConsumerWidget {
+  const _SessionInfoCard();
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final userAsync = ref.watch(exampleCurrentUserProvider);
+    final session = ref.watch(currentSessionProvider);
     final theme = Theme.of(context);
 
     return Card(
@@ -183,118 +158,30 @@ class _UserInfoCard extends ConsumerWidget {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Row(
-              children: [
-                Text('ユーザー情報', style: theme.textTheme.titleSmall),
-                const Spacer(),
-                IconButton(
-                  icon: const Icon(Icons.refresh, size: 18),
-                  onPressed: () => ref.invalidate(exampleCurrentUserProvider),
-                  tooltip: '更新',
-                  visualDensity: VisualDensity.compact,
-                ),
-              ],
-            ),
+            Text('セッション情報', style: theme.textTheme.titleSmall),
             const SizedBox(height: 12),
-            userAsync.when(
-              loading: () => const Center(child: CircularProgressIndicator()),
-              error: (e, _) => _ErrorText(e),
-              data: (user) => user == null
-                  ? const Text('ユーザー情報なし')
-                  : _UserInfoContent(user: user),
-            ),
-          ],
-        ),
-      ),
-    );
-  }
-}
-
-class _UserInfoContent extends StatelessWidget {
-  const _UserInfoContent({required this.user});
-  final WillIdUser user;
-
-  @override
-  Widget build(BuildContext context) {
-    return Row(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        CircleAvatar(
-          radius: 32,
-          backgroundImage:
-              user.picture != null ? NetworkImage(user.picture!) : null,
-          child: user.picture == null
-              ? Text(
-                  (user.name ?? user.email ?? '?')[0].toUpperCase(),
-                  style: const TextStyle(fontSize: 24),
-                )
-              : null,
-        ),
-        const SizedBox(width: 16),
-        Expanded(
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              if (user.name != null)
-                _DataRow(label: '名前', value: user.name!, bold: true),
-              if (user.nickname != null)
-                _DataRow(label: 'ニックネーム', value: user.nickname!),
+            if (session == null)
+              const Text('セッションなし')
+            else ...[
               _DataRow(
-                label: 'メール',
-                value: user.email ?? '(未設定)',
-                trailing: user.emailVerified
-                    ? const Tooltip(
-                        message: '確認済み',
-                        child:
-                            Icon(Icons.verified, size: 14, color: Colors.green),
-                      )
-                    : null,
+                label: 'Token',
+                value: session.token.length > 20
+                    ? '${session.token.substring(0, 20)}...'
+                    : session.token,
+                mono: true,
               ),
-              _DataRow(label: 'Sub', value: user.sub, mono: true),
-            ],
-          ),
-        ),
-      ],
-    );
-  }
-}
-
-/// サポーターステータスカード
-class _SupporterStatusCard extends ConsumerWidget {
-  const _SupporterStatusCard();
-
-  @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    final statusAsync = ref.watch(exampleSupporterStatusProvider);
-    final theme = Theme.of(context);
-
-    return Card(
-      child: Padding(
-        padding: const EdgeInsets.all(16),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Row(
-              children: [
-                Text('サポーターステータス', style: theme.textTheme.titleSmall),
-                const Spacer(),
-                IconButton(
-                  icon: const Icon(Icons.refresh, size: 18),
-                  onPressed: () =>
-                      ref.invalidate(exampleSupporterStatusProvider),
-                  tooltip: '更新',
-                  visualDensity: VisualDensity.compact,
-                ),
+              _DataRow(label: 'Type', value: session.tokenType),
+              if (session.user != null) ...[
+                const SizedBox(height: 8),
+                Text('ユーザー情報:', style: theme.textTheme.labelSmall),
+                ...session.user!.entries.take(5).map(
+                      (e) => _DataRow(
+                        label: e.key,
+                        value: e.value.toString(),
+                      ),
+                    ),
               ],
-            ),
-            const SizedBox(height: 12),
-            statusAsync.when(
-              loading: () => const Center(child: CircularProgressIndicator()),
-              error: (e, _) => _ErrorText(e),
-              data: (status) => status == null
-                  ? const Text('取得できませんでした')
-                  : _SupporterStatusContent(status: status),
-            ),
+            ],
           ],
         ),
       ),
@@ -302,113 +189,104 @@ class _SupporterStatusCard extends ConsumerWidget {
   }
 }
 
-class _SupporterStatusContent extends StatelessWidget {
-  const _SupporterStatusContent({required this.status});
-  final SupporterStatus status;
-
-  @override
-  Widget build(BuildContext context) {
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Row(
-          children: [
-            Icon(
-              status.isSupporter ? Icons.star : Icons.star_border,
-              color: status.isSupporter ? Colors.amber : Colors.grey,
-              size: 20,
-            ),
-            const SizedBox(width: 6),
-            Text(
-              status.isSupporter ? 'サポーター会員' : '一般会員',
-              style: TextStyle(
-                fontWeight: FontWeight.w600,
-                color: status.isSupporter ? Colors.amber.shade700 : null,
-              ),
-            ),
-          ],
-        ),
-        if (status.planName != null) ...[
-          const SizedBox(height: 6),
-          _DataRow(label: 'プラン', value: status.planName!),
-        ],
-        if (status.startedAt != null) ...[
-          const SizedBox(height: 4),
-          _DataRow(label: '開始日', value: _formatDate(status.startedAt!)),
-        ],
-        if (status.expiresAt != null) ...[
-          const SizedBox(height: 4),
-          _DataRow(label: '終了日', value: _formatDate(status.expiresAt!)),
-        ],
-      ],
-    );
-  }
-
-  String _formatDate(DateTime dt) =>
-      '${dt.year}/${dt.month.toString().padLeft(2, '0')}/${dt.day.toString().padLeft(2, '0')}';
-}
-
-/// トークン情報カード（デバッグ用）
-class _TokenInfoCard extends ConsumerWidget {
-  const _TokenInfoCard();
+/// Will ID 連携状態カード
+class _WillIdLinkCard extends ConsumerWidget {
+  const _WillIdLinkCard();
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final authState = ref.watch(exampleAuthStateProvider);
+    final authAsync = ref.watch(willIdAuthProvider);
+    final willIdConfig = ref.watch(exampleWillIdConfigProvider);
     final theme = Theme.of(context);
 
+    final session = authAsync.whenOrNull(data: (s) => s.session);
+    final error = authAsync.whenOrNull(data: (s) => s.error);
+
     return Card(
-      color: theme.colorScheme.surfaceContainerHighest,
       child: Padding(
         padding: const EdgeInsets.all(16),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Text('トークン情報 (デバッグ)', style: theme.textTheme.titleSmall),
+            Text('Will ID 連携', style: theme.textTheme.titleSmall),
             const SizedBox(height: 8),
-            authState.whenData((token) {
-              if (token == null) return const Text('トークンなし');
-              return Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  _DataRow(
-                    label: '有効期限',
-                    value: token.isExpired ? '期限切れ' : '有効',
-                    valueColor: token.isExpired ? Colors.red : Colors.green,
-                  ),
-                  if (token.expiresIn != null)
-                    _DataRow(
-                        label: 'expires_in', value: '${token.expiresIn}秒'),
-                  if (token.issuedAt != null)
-                    _DataRow(
-                      label: '取得日時',
-                      value: token.issuedAt!
-                          .toLocal()
-                          .toString()
-                          .substring(0, 19),
+            if (session != null)
+              _StatusChip(
+                label: session.willIdLinked ? '連携済み' : '未連携',
+                color: session.willIdLinked ? Colors.green : Colors.grey,
+                icon: session.willIdLinked
+                    ? Icons.link
+                    : Icons.link_off,
+              ),
+            if (error != null) ...[
+              const SizedBox(height: 8),
+              Text(
+                error.message,
+                style: TextStyle(color: theme.colorScheme.error, fontSize: 12),
+              ),
+            ],
+            const SizedBox(height: 12),
+            Row(
+              children: [
+                if (willIdConfig != null && session != null && !session.willIdLinked)
+                  Expanded(
+                    child: OutlinedButton.icon(
+                      onPressed: () => _linkWillId(context, ref, willIdConfig),
+                      icon: const Icon(Icons.link, size: 16),
+                      label: const Text('Will ID を連携'),
                     ),
-                  _DataRow(
-                    label: 'refresh',
-                    value: token.refreshToken != null ? 'あり' : 'なし',
                   ),
-                  const SizedBox(height: 6),
-                  Text('Access Token (先頭20文字):',
-                      style: theme.textTheme.labelSmall),
-                  Text(
-                    token.accessToken.length > 20
-                        ? '${token.accessToken.substring(0, 20)}...'
-                        : token.accessToken,
-                    style: theme.textTheme.bodySmall
-                        ?.copyWith(fontFamily: 'monospace'),
+                if (willIdConfig != null && session != null && session.willIdLinked) ...[
+                  Expanded(
+                    child: OutlinedButton.icon(
+                      onPressed: () => _unlinkWillId(ref),
+                      icon: const Icon(Icons.link_off, size: 16),
+                      label: const Text('連携解除'),
+                    ),
+                  ),
+                  const SizedBox(width: 8),
+                  IconButton(
+                    icon: const Icon(Icons.refresh, size: 18),
+                    tooltip: 'ステータス更新',
+                    onPressed: () =>
+                        ref.read(willIdAuthProvider.notifier).refreshWillIdStatus(),
                   ),
                 ],
-              );
-            }).value ??
-                const SizedBox.shrink(),
+              ],
+            ),
           ],
         ),
       ),
     );
+  }
+
+  Future<void> _linkWillId(
+    BuildContext context,
+    WidgetRef ref,
+    WillIdConfig config,
+  ) async {
+    final result = await Navigator.push<WillIdAuthResult>(
+      context,
+      MaterialPageRoute(
+        builder: (_) => WillIdWebView(
+          config: config,
+          onResult: (r) => Navigator.pop(context, r),
+          onError: (error) {
+            Navigator.pop(context);
+            ScaffoldMessenger.of(context).showSnackBar(
+              SnackBar(content: Text('連携エラー: $error')),
+            );
+          },
+          onCancel: () => Navigator.pop(context),
+        ),
+      ),
+    );
+    if (result == null) return;
+    await ref.read(willIdAuthProvider.notifier).linkWillId(result);
+  }
+
+  Future<void> _unlinkWillId(WidgetRef ref) async {
+    await ref.read(willIdAuthProvider.notifier).unlinkWillId();
   }
 }
 
@@ -416,17 +294,11 @@ class _DataRow extends StatelessWidget {
   const _DataRow({
     required this.label,
     required this.value,
-    this.bold = false,
     this.mono = false,
-    this.valueColor,
-    this.trailing,
   });
   final String label;
   final String value;
-  final bool bold;
   final bool mono;
-  final Color? valueColor;
-  final Widget? trailing;
 
   @override
   Widget build(BuildContext context) {
@@ -449,40 +321,12 @@ class _DataRow extends StatelessWidget {
             child: Text(
               value,
               style: theme.textTheme.bodySmall?.copyWith(
-                fontWeight: bold ? FontWeight.bold : null,
                 fontFamily: mono ? 'monospace' : null,
-                color: valueColor,
               ),
             ),
           ),
-          if (trailing != null) trailing!,
         ],
       ),
-    );
-  }
-}
-
-class _ErrorText extends StatelessWidget {
-  const _ErrorText(this.error);
-  final Object error;
-
-  @override
-  Widget build(BuildContext context) {
-    final message = error is AuthException
-        ? (error as AuthException).message
-        : error.toString();
-    return Row(
-      children: [
-        Icon(Icons.error_outline,
-            size: 16, color: Theme.of(context).colorScheme.error),
-        const SizedBox(width: 6),
-        Expanded(
-          child: Text(
-            message,
-            style: TextStyle(color: Theme.of(context).colorScheme.error),
-          ),
-        ),
-      ],
     );
   }
 }
