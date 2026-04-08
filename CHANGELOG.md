@@ -1,5 +1,186 @@
 # CHANGELOG
 
+## 0.3.0 — 2026-04-07
+
+### 破壊的変更
+
+このバージョンでは認証フローとAPIが大幅に変更されています。v0.2.0 からの移行は [移行ガイド](#移行ガイド-v020--v030) を参照してください。
+
+#### 削除されたクラス
+
+- `WillIdAuthClient` — 削除。WebView認証は `WillIdWebView` ウィジェットに移行
+- `WillIdApiClient` — 削除。ユーザー情報はバックエンド経由で取得する設計に変更
+- `AuthCodeResult` — `WillIdAuthResult` にリネーム（`redirectUri` フィールド削除）
+- `AuthorizeRequest` — 削除（`WillIdWebView` 内部に統合）
+- `PkceHelper` — 削除（`WillIdWebView` 内部に統合）
+- `TokenStorage` — 削除
+
+#### 変更されたクラス・メソッド
+
+- `BackendAuthClient.loginWithCode()` → `loginWithWillIdResult()` にリネーム
+- `WillIdConfig.authorizePath` → `authorizeEndpointPath` にリネーム
+- `WillIdConfig.apiBaseUrl` — 削除
+- `WillIdConfig` に `tokenEndpointPath` / WebView設定フィールドを追加
+
+#### 変更されたProvider
+
+| 変更前 | 変更後 |
+|--------|--------|
+| `authStateProvider` | `willIdAuthProvider`（AsyncNotifier）に統合 |
+| `isLoggedInProvider` | `isAuthenticatedProvider` |
+| `currentUserProvider` | `currentSessionProvider` |
+| `appSessionProvider` | `willIdAuthProvider` に統合 |
+| `isAppLoggedInProvider` | `isAuthenticatedProvider` |
+| `willIdAuthClientProvider` | 削除 |
+| `willIdApiClientProvider` | 削除 |
+| `supporterStatusProvider` | 削除 |
+
+#### セッション保存形式の変更
+
+セッションの保存キーが変わりました。アプリ更新後の初回起動時に自動的に旧形式から新形式へ移行されます。
+
+| 変更前 | 変更後 |
+|--------|--------|
+| `will_id_app_session`（JSON一括） | `auth_token` / `auth_token_type` / `auth_user`（3キー） |
+
+#### 依存パッケージの変更
+
+| 削除 | 追加 |
+|------|------|
+| `url_launcher: ^6.2.0` | `flutter_inappwebview: ^6.0.0` |
+| `http: ^1.1.0` | `dio: ^5.4.0` |
+
+プラットフォーム要件が変わります:
+- iOS: 12.0 → **11.0** 以上（flutter_inappwebview v6 要件）
+- Android: API 23 → **API 19** 以上（flutter_inappwebview v6 要件）
+
+### 追加
+
+#### WillIdWebView ウィジェット
+
+- `WillIdWebView` — `flutter_inappwebview` ベースのアプリ内WebViewウィジェット
+  - PKCE パラメータをウィジェット内部で自動生成（code_verifier 64文字 RFC 7636 / SHA256 code_challenge）
+  - タイムアウト設定（デフォルト: 5分）
+  - ネットワークエラー時のリトライUI
+  - iOS 大文字小文字正規化（URLスキームの比較を `toLowerCase()` で実施）
+  - `prompt` パラメータ対応
+  - `WillIdConfig` の WebView設定フィールドに対応
+
+#### AsyncNotifier ベースの状態管理
+
+- `WillIdAuthNotifier` — `AsyncNotifier<WillIdAuthState>` ベースの認証状態管理
+  - `loginWithWillIdResult(WillIdAuthResult)` — WebView認証結果でログイン
+  - `logout()` — セッション削除（バックエンドエラーは無視して必ず unauthenticated に）
+  - `linkWillId(WillIdAuthResult)` — Will ID 連携
+  - `unlinkWillId()` — Will ID 連携解除
+  - `refreshWillIdStatus()` — 連携状態の更新（エラー時はサイレント失敗）
+
+#### 新しい例外クラス
+
+- `TokenExchangeException` — named パラメータに変更（`statusCode`, `responseBody`, `message`）
+- `MissingIdTokenException` — トークンエンドポイントレスポンスに `id_token` がない場合
+- `BackendAuthException` — バックエンドAPIエラー
+- `AlreadyLinkedException` — すでに Will ID 連携済み（HTTP 409）
+- `UnlinkPermissionException` — 連携解除が拒否された（HTTP 403）
+- `AuthorizationTimeoutException` — WebView認証タイムアウト
+- `NetworkException` — ネットワーク接続エラー
+
+#### AppSession
+
+- `willIdLinked` フィールドを追加（`user['will_id_linked']` から読み込み）
+- `copyWith()` メソッドを追加
+
+#### WillIdConfig
+
+- `authorizeEndpointPath` フィールド（デフォルト: `/oauth2/authorize`）
+- `tokenEndpointPath` フィールド（デフォルト: `/oauth2/token`）
+- `tokenUrl` getter（`'$authBaseUrl$tokenEndpointPath'`）
+- WebView設定フィールド: `webViewUserAgent` / `webViewJavaScriptEnabled` / `webViewCookieEnabled` / `webViewCustomSettings`
+
+### 移行ガイド v0.2.0 → v0.3.0
+
+#### main.dart
+
+```dart
+// Before
+ProviderScope(
+  overrides: [
+    willIdConfigProvider.overrideWithValue(config),
+    backendAuthClientProvider.overrideWithValue(backendClient),
+  ],
+)
+
+// After（変更なし。ただし BackendAuthClient のコンストラクタ引数を確認）
+ProviderScope(
+  overrides: [
+    willIdConfigProvider.overrideWithValue(config),
+    backendAuthClientProvider.overrideWithValue(
+      BackendAuthClient(
+        config: config,
+        backendBaseUrl: 'https://api.myapp.com',
+        callbackPath: '/auth/willid/callback',
+        // dio パラメータで Dio インスタンスを注入可能（省略時は自動生成）
+      ),
+    ),
+  ],
+)
+```
+
+#### AuthGate
+
+```dart
+// Before
+ref.watch(authStateProvider).when(
+  data: (token) => token == null ? LoginScreen() : HomeScreen(),
+  ...
+)
+
+// After
+ref.watch(willIdAuthProvider).when(
+  data: (state) => state.status == WillIdAuthStatus.authenticated
+      ? HomeScreen()
+      : LoginScreen(),
+  ...
+)
+```
+
+#### ログイン
+
+```dart
+// Before（url_launcher で外部ブラウザを開く）
+await ref.read(willIdAuthClientProvider).login();
+
+// After（WillIdWebView でアプリ内認証）
+final result = await Navigator.push<WillIdAuthResult>(
+  context,
+  MaterialPageRoute(
+    builder: (_) => WillIdWebView(
+      config: config,
+      onResult: (r) => Navigator.pop(context, r),
+      onError: (_) => Navigator.pop(context),
+      onCancel: () => Navigator.pop(context),
+    ),
+  ),
+);
+if (result != null) {
+  await ref.read(willIdAuthProvider.notifier).loginWithWillIdResult(result);
+}
+```
+
+#### ログアウト
+
+```dart
+// Before
+await ref.read(willIdAuthClientProvider).logout();
+ref.invalidate(authStateProvider);
+
+// After
+await ref.read(willIdAuthProvider.notifier).logout();
+// ref.invalidate 不要（notifier が state を自動更新）
+```
+
+---
+
 ## 0.2.0 — 2026-04-06
 
 ### 追加

@@ -13,7 +13,12 @@
       "Bash(git init:*)",
       "Bash(git add:*)",
       "Bash(git commit:*)",
-      "Bash(git checkout:*)"
+      "Bash(git checkout:*)",
+      "Bash(export PATH=\"$PATH:$HOME/fvm/default/bin:$HOME/.pub-cache/bin:/opt/homebrew/bin\")",
+      "Bash(export PATH=\"$PATH:$HOME/fvm/default/bin\")",
+      "Bash(flutter analyze:*)",
+      "Bash(flutter test:*)",
+      "Bash(ls /Users/will/Documents/developer/will_id_sdk/lib/src/auth/*.freezed.dart)"
     ]
   }
 }

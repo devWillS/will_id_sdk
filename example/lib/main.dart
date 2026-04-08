@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:will_id_sdk/will_id_sdk.dart';
 
 import 'config/example_config.dart';
 import 'config/example_providers.dart';
@@ -15,8 +16,6 @@ void main() {
   );
 }
 
-/// アプリ起動時に設定を読み込み、設定済みなら認証画面へ、
-/// 未設定なら設定画面を表示する。
 class _Bootstrap extends ConsumerStatefulWidget {
   const _Bootstrap();
 
@@ -47,13 +46,23 @@ class _BootstrapState extends ConsumerState<_Bootstrap> {
     }
 
     final config = ref.watch(exampleConfigProvider);
+    final backendClient = ref.watch(exampleBackendAuthClientProvider);
 
-    return MaterialApp(
-      title: 'will_id_sdk Example',
-      theme: _buildTheme(),
-      home: config.isConfigured
-          ? AuthGate(useBackendFlow: config.useBackendFlow)
-          : const _SetupScreen(),
+    // BackendAuthClient が設定済みの場合は willIdAuthProvider をオーバーライド
+    final overrides = buildExampleOverrides(backendClient);
+
+    return ProviderScope(
+      overrides: overrides,
+      child: MaterialApp(
+        title: 'will_id_sdk Example',
+        theme: _buildTheme(),
+        routes: {
+          '/settings': (_) => const SettingsScreen(),
+        },
+        home: config.isConfigured && backendClient != null
+            ? const _AuthGate()
+            : const _SetupScreen(),
+      ),
     );
   }
 }
@@ -91,7 +100,7 @@ class _SetupScreen extends StatelessWidget {
               ),
               const SizedBox(height: 12),
               Text(
-                'SDKの動作確認にはClient IDとRedirect URIの設定が必要です。',
+                'SDK の動作確認には Client ID・Redirect URI・バックエンド URL の設定が必要です。',
                 style: theme.textTheme.bodyMedium?.copyWith(
                   color: theme.colorScheme.onSurfaceVariant,
                 ),
@@ -123,36 +132,22 @@ class _SetupScreen extends StatelessWidget {
 }
 
 /// 認証状態によるルーティング
-class AuthGate extends ConsumerWidget {
-  const AuthGate({super.key, required this.useBackendFlow});
-  final bool useBackendFlow;
+class _AuthGate extends ConsumerWidget {
+  const _AuthGate();
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    if (useBackendFlow) {
-      final sessionState = ref.watch(exampleAppSessionProvider);
-      return sessionState.when(
-        loading: () =>
-            const Scaffold(body: Center(child: CircularProgressIndicator())),
-        error: (error, _) => _ErrorScreen(
-          error: error,
-          onRetry: () => ref.invalidate(exampleAppSessionProvider),
-        ),
-        data: (session) =>
-            session != null ? const HomeScreen() : const LoginScreen(),
-      );
-    }
-
-    final authState = ref.watch(exampleAuthStateProvider);
-    return authState.when(
+    final authAsync = ref.watch(willIdAuthProvider);
+    return authAsync.when(
       loading: () =>
           const Scaffold(body: Center(child: CircularProgressIndicator())),
       error: (error, _) => _ErrorScreen(
         error: error,
-        onRetry: () => ref.invalidate(exampleAuthStateProvider),
+        onRetry: () => ref.invalidate(willIdAuthProvider),
       ),
-      data: (token) =>
-          token != null ? const HomeScreen() : const LoginScreen(),
+      data: (state) => state.status == WillIdAuthStatus.authenticated
+          ? const HomeScreen()
+          : const LoginScreen(),
     );
   }
 }

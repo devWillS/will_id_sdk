@@ -5,34 +5,23 @@ KIRAQ・tsumreco・conan_tcg の3アプリで共通利用する、Will ID OAuth2
 ## 機能一覧
 
 - **OAuth2 Authorization Code Flow + PKCE** に完全準拠した安全な認証
-- **2つの認証フロー** — Will ID直接フロー / バックエンド仲介型フロー
-- **WebView / 外部ブラウザ対応** — `buildAuthorizeRequest()` で認可URLを構築し、任意の方法で開ける
-- **アクセストークンの自動リフレッシュ** — 期限切れを検知して透過的にリフレッシュ
+- **アプリ内WebView認証** — `WillIdWebView` ウィジェットで認可フローを表示
+- **id_token フロー** — フロントエンドが直接 `id_token` を取得してバックエンドへ送信
+- **Will ID 連携機能** — link / unlink / status の管理
 - **セッション永続化** — `flutter_secure_storage` によるキーチェーン/Keystore保存
 - **セッション復元** — アプリ起動時に前回のログイン状態を自動復元
-- **Riverpod Provider** — `authStateProvider`・`currentUserProvider` などすぐ使えるProvider群
+- **Riverpod AsyncNotifier** — `willIdAuthProvider` ひとつで認証状態を一元管理
 - **型安全な例外** — `AuthException` のサブクラスで原因ごとにハンドリング可能
-- **ユーザー情報取得** — `/userinfo` エンドポイント経由で名前・メール・アバターを取得
-- **サポーターステータス取得** — プラン名・有効期限を取得してUI出し分けに利用可能
-- **環境変数設定** — `--dart-define` による設定注入に対応
 
-## 認証フローの選択
-
-| フロー | ユースケース | クラス |
-|--------|-------------|--------|
-| **直接フロー** | Will IDサーバーと直接トークン交換 | `WillIdAuthClient` |
-| **バックエンド仲介型フロー** | 自社バックエンドを経由（Sanctum等のアプリトークン発行） | `BackendAuthClient` |
-
-### 直接フロー
+## 認証フロー
 
 ```
-Flutter → Will ID認可 → code取得 → Will IDサーバーでtoken交換 → AuthToken
-```
-
-### バックエンド仲介型フロー
-
-```
-Flutter → Will ID認可 → code取得 → 自社バックエンドに送信 → バックエンドがJWT検証 → アプリトークン発行 → AppSession
+Flutter (WillIdWebView)
+  → Will ID 認可ページ
+  → PKCE code 取得
+  → Will ID /oauth2/token に POST → id_token 取得
+  → アプリバックエンド /auth/willid/callback に POST (will_id_token)
+  → Sanctum トークン（AppSession）発行
 ```
 
 ## インストール
@@ -59,7 +48,7 @@ dependencies:
 
 ## クイックスタート
 
-### A. 直接フロー（外部ブラウザ）
+### 1. main.dart で SDK を初期化する
 
 ```dart
 import 'package:flutter/material.dart';
@@ -70,60 +59,23 @@ void main() {
   runApp(
     ProviderScope(
       overrides: [
+        // WillIdConfig を設定
         willIdConfigProvider.overrideWithValue(
           const WillIdConfig(
             clientId: 'your-client-id',
-            redirectUri: 'yourapp://callback',
+            redirectUri: 'yourapp://auth/callback',
+            authBaseUrl: 'https://devwill.net',
           ),
         ),
-      ],
-      child: const MyApp(),
-    ),
-  );
-}
-
-// ログイン
-final authClient = ref.read(willIdAuthClientProvider);
-await authClient.login();
-ref.invalidate(authStateProvider);
-```
-
-### B. 直接フロー（WebView / カスタムUI）
-
-```dart
-// 1. 認可リクエストを構築
-final request = authClient.buildAuthorizeRequest();
-
-// 2. request.url を WebView 等で開き、リダイレクトからcodeを取得
-
-// 3. トークン交換
-final token = await authClient.exchangeAuthCode(
-  AuthCodeResult(code: code, codeVerifier: request.codeVerifier),
-);
-ref.invalidate(authStateProvider);
-```
-
-### C. バックエンド仲介型フロー
-
-```dart
-void main() {
-  runApp(
-    ProviderScope(
-      overrides: [
-        willIdConfigProvider.overrideWithValue(
-          const WillIdConfig(
-            clientId: 'your-client-id',
-            redirectUri: 'yourapp://callback',
-          ),
-        ),
+        // BackendAuthClient を設定（必須）
         backendAuthClientProvider.overrideWithValue(
           BackendAuthClient(
             config: const WillIdConfig(
               clientId: 'your-client-id',
-              redirectUri: 'yourapp://callback',
+              redirectUri: 'yourapp://auth/callback',
             ),
             backendBaseUrl: 'https://api.myapp.com',
-            callbackPath: '/api/auth/willid/callback',
+            callbackPath: '/auth/willid/callback',
           ),
         ),
       ],
@@ -131,83 +83,161 @@ void main() {
     ),
   );
 }
-
-// ログイン
-final authClient = ref.read(willIdAuthClientProvider);
-final backendAuth = ref.read(backendAuthClientProvider)!;
-
-final request = authClient.buildAuthorizeRequest();
-// WebView等で request.url を開き、codeを取得
-
-final session = await backendAuth.loginWithCode(
-  AuthCodeResult(code: code, codeVerifier: request.codeVerifier),
-);
-ref.invalidate(appSessionProvider);
-// session.token でアプリバックエンドのAPIにアクセス可能
 ```
 
-### D. 環境変数からの設定読み込み
+### 2. AuthGate（認証状態による画面切り替え）
 
 ```dart
-// main.dart
-willIdConfigProvider.overrideWithValue(
-  WillIdConfig.fromEnvironment(),
-),
+class AuthGate extends ConsumerWidget {
+  const AuthGate({super.key});
 
-// 実行時
-// flutter run --dart-define=willIdClientId=xxx --dart-define=willIdRedirectUri=xxx
-```
-
-## リダイレクトの処理
-
-ブラウザ/WebViewからのリダイレクトを受け取ったら処理します。
-
-```dart
-// uni_links などのディープリンクパッケージと組み合わせる
-uriLinkStream.listen((uri) {
-  if (uri != null) {
-    ref.read(willIdAuthClientProvider).handleRedirect(uri);
-    ref.invalidate(authStateProvider);
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final authAsync = ref.watch(willIdAuthProvider);
+    return authAsync.when(
+      loading: () => const Scaffold(
+        body: Center(child: CircularProgressIndicator()),
+      ),
+      error: (error, _) => Scaffold(
+        body: Center(child: Text('エラー: $error')),
+      ),
+      data: (state) => state.status == WillIdAuthStatus.authenticated
+          ? const HomeScreen()
+          : const LoginScreen(),
+    );
   }
-});
+}
 ```
 
-## ユーザー情報・サポーターステータス
+### 3. ログイン画面（WillIdWebView）
 
 ```dart
-// ユーザー情報
-final userAsync = ref.watch(currentUserProvider);
+class LoginScreen extends ConsumerStatefulWidget {
+  const LoginScreen({super.key});
 
-// サポーターステータス
-final statusAsync = ref.watch(supporterStatusProvider);
-statusAsync.when(
-  data: (status) => status?.isSupporter == true
-      ? const PremiumContent()
-      : const UpgradeBanner(),
-  // ...
+  @override
+  ConsumerState<LoginScreen> createState() => _LoginScreenState();
+}
+
+class _LoginScreenState extends ConsumerState<LoginScreen> {
+  Future<void> _login() async {
+    final config = ref.read(willIdConfigProvider);
+
+    final result = await Navigator.push<WillIdAuthResult>(
+      context,
+      MaterialPageRoute(
+        builder: (_) => WillIdWebView(
+          config: config,
+          onResult: (r) => Navigator.pop(context, r),
+          onError: (error) {
+            Navigator.pop(context);
+            ScaffoldMessenger.of(context).showSnackBar(
+              SnackBar(content: Text('認証エラー: $error')),
+            );
+          },
+          onCancel: () => Navigator.pop(context),
+        ),
+      ),
+    );
+
+    if (result == null || !mounted) return;
+    await ref.read(willIdAuthProvider.notifier).loginWithWillIdResult(result);
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return Scaffold(
+      body: Center(
+        child: FilledButton(
+          onPressed: _login,
+          child: const Text('Will IDでログイン'),
+        ),
+      ),
+    );
+  }
+}
+```
+
+### 4. ホーム画面でセッション情報を使う
+
+```dart
+class HomeScreen extends ConsumerWidget {
+  const HomeScreen({super.key});
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final session = ref.watch(currentSessionProvider);
+
+    return Scaffold(
+      appBar: AppBar(
+        title: const Text('ホーム'),
+        actions: [
+          IconButton(
+            icon: const Icon(Icons.logout),
+            onPressed: () =>
+                ref.read(willIdAuthProvider.notifier).logout(),
+          ),
+        ],
+      ),
+      body: Column(
+        children: [
+          if (session != null) ...[
+            Text('Token: ${session.token}'),
+            Text('Will ID連携: ${session.willIdLinked ? "済み" : "未連携"}'),
+          ],
+        ],
+      ),
+    );
+  }
+}
+```
+
+### 5. Will ID 連携 / 連携解除
+
+```dart
+// 連携（WillIdWebView を使って id_token を取得し linkWillId を呼ぶ）
+final result = await Navigator.push<WillIdAuthResult>(
+  context,
+  MaterialPageRoute(
+    builder: (_) => WillIdWebView(
+      config: config,
+      onResult: (r) => Navigator.pop(context, r),
+      onError: (_) => Navigator.pop(context),
+      onCancel: () => Navigator.pop(context),
+    ),
+  ),
 );
+if (result != null) {
+  await ref.read(willIdAuthProvider.notifier).linkWillId(result);
+}
+
+// 連携解除
+await ref.read(willIdAuthProvider.notifier).unlinkWillId();
+
+// ステータス更新
+await ref.read(willIdAuthProvider.notifier).refreshWillIdStatus();
 ```
 
 ## exampleアプリの実行
 
 ```bash
 cd will_id_sdk/example
-flutter run --dart-define=willIdClientId=xxx --dart-define=willIdRedirectUri=xxx
+flutter run
 ```
 
-exampleアプリで確認できること：
+exampleアプリを起動すると設定画面が表示されます。Client ID・Redirect URI・バックエンド URL を入力して動作確認できます。
 
-- 直接フロー（外部ブラウザ）でのログイン・ログアウト
-- バックエンド仲介型フロー（WebView）でのログイン
-- ユーザー情報・サポーターステータスの表示
-- トークン情報のデバッグ表示
+確認できること：
+
+- WillIdWebView を使ったログイン・ログアウト
+- セッション情報（トークン・ユーザー情報）の表示
+- Will ID 連携・連携解除
 
 ## ドキュメント
 
 | ドキュメント | 内容 |
 |---|---|
-| [APIリファレンス](docs/api_reference.md) | 全公開クラス・メソッドの詳細仕様 |
-| [導入ガイド](docs/integration_guide.md) | 各アプリへのステップバイステップ導入手順 |
+| [導入ガイド](docs/integration_guide.md) | 各アプリへのステップバイステップ導入手順（プラットフォーム設定含む） |
 | [認証フロー詳細](docs/auth_flow.md) | OAuth2 + PKCEの仕組みとシーケンス図 |
 | [トラブルシューティング](docs/troubleshooting.md) | よくあるエラーと対処法 |
 | [CHANGELOG](CHANGELOG.md) | バージョン履歴 |
@@ -216,4 +246,4 @@ exampleアプリで確認できること：
 
 - Flutter 3.24.0 以上
 - Dart 3.5.0 以上
-- iOS 12.0 以上 / Android API 23 以上
+- iOS 11.0 以上 / Android API 19 以上

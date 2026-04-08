@@ -1,3 +1,4 @@
+import 'package:flutter_inappwebview/flutter_inappwebview.dart';
 import 'package:freezed_annotation/freezed_annotation.dart';
 
 part 'will_id_config.freezed.dart';
@@ -23,8 +24,25 @@ class WillIdConfig with _$WillIdConfig {
     /// 要求するOAuth2スコープ
     @Default(['openid', 'profile', 'email']) List<String> scopes,
 
-    /// OAuth2認可エンドポイントのパス
-    @Default('/oauth/authorize') String authorizePath,
+    /// OAuth2認可エンドポイントのパス（デフォルト: '/oauth/authorize'）
+    @Default('/oauth/authorize') String authorizeEndpointPath,
+
+    /// トークンエンドポイントのパス（デフォルト: '/oauth/token'）
+    ///
+    /// Will ID サーバーの構成に応じて変更可能。
+    @Default('/oauth/token') String tokenEndpointPath,
+
+    /// InAppWebView の User-Agent カスタマイズ（null でデフォルト）
+    String? webViewUserAgent,
+
+    /// InAppWebView で JavaScript を有効にするか（デフォルト: true）
+    @Default(true) bool webViewJavaScriptEnabled,
+
+    /// InAppWebView で Cookie を有効にするか（デフォルト: true）
+    @Default(true) bool webViewCookieEnabled,
+
+    /// InAppWebView のカスタム設定（上級者向け）
+    InAppWebViewSettings? webViewCustomSettings,
   }) = _WillIdConfig;
 
   /// dart-define 環境変数から設定を読み込む
@@ -36,7 +54,8 @@ class WillIdConfig with _$WillIdConfig {
     String authBaseUrl = 'https://devwill.net',
     String apiBaseUrl = 'https://api.devwill.net',
     List<String> scopes = const ['openid', 'profile', 'email'],
-    String authorizePath = '/oauth/authorize',
+    String authorizeEndpointPath = '/oauth/authorize',
+    String tokenEndpointPath = '/oauth/token',
   }) {
     const clientId = String.fromEnvironment('willIdClientId');
     const redirectUri = String.fromEnvironment('willIdRedirectUri');
@@ -54,10 +73,14 @@ class WillIdConfig with _$WillIdConfig {
       authBaseUrl: issuer.isNotEmpty ? issuer : authBaseUrl,
       apiBaseUrl: apiBaseUrl,
       scopes: scopes,
-      authorizePath: authorizePath,
+      authorizeEndpointPath: authorizeEndpointPath,
+      tokenEndpointPath: tokenEndpointPath,
     );
   }
 
   /// 認可エンドポイントの完全URL
-  String get authorizeUrl => '$authBaseUrl$authorizePath';
+  String get authorizeUrl => '$authBaseUrl$authorizeEndpointPath';
+
+  /// トークンエンドポイントの完全URL
+  String get tokenUrl => '$authBaseUrl$tokenEndpointPath';
 }
