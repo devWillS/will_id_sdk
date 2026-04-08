@@ -24,13 +24,13 @@ class WillIdConfig with _$WillIdConfig {
     /// 要求するOAuth2スコープ
     @Default(['openid', 'profile', 'email']) List<String> scopes,
 
-    /// OAuth2認可エンドポイントのパス（デフォルト: '/oauth2/authorize'）
-    @Default('/oauth2/authorize') String authorizeEndpointPath,
+    /// OAuth2認可エンドポイントのパス（デフォルト: '/oauth/authorize'）
+    @Default('/oauth/authorize') String authorizeEndpointPath,
 
-    /// トークンエンドポイントのパス（デフォルト: '/oauth2/token'）
+    /// トークンエンドポイントのパス（デフォルト: '/oauth/token'）
     ///
     /// Will ID サーバーの構成に応じて変更可能。
-    @Default('/oauth2/token') String tokenEndpointPath,
+    @Default('/oauth/token') String tokenEndpointPath,
 
     /// InAppWebView の User-Agent カスタマイズ（null でデフォルト）
     String? webViewUserAgent,
@@ -54,8 +54,8 @@ class WillIdConfig with _$WillIdConfig {
     String authBaseUrl = 'https://devwill.net',
     String apiBaseUrl = 'https://api.devwill.net',
     List<String> scopes = const ['openid', 'profile', 'email'],
-    String authorizeEndpointPath = '/oauth2/authorize',
-    String tokenEndpointPath = '/oauth2/token',
+    String authorizeEndpointPath = '/oauth/authorize',
+    String tokenEndpointPath = '/oauth/token',
   }) {
     const clientId = String.fromEnvironment('willIdClientId');
     const redirectUri = String.fromEnvironment('willIdRedirectUri');

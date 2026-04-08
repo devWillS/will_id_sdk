@@ -12,20 +12,24 @@ import '../models/will_id_config.dart';
 
 /// Will ID OAuth2 認証用 InAppWebView ウィジェット
 ///
-/// tcg_verse の `WillIdLoginView` を参考に SDK 用として実装。
 /// 認可URLを InAppWebView で開き、リダイレクト URI をインターセプトして
 /// 認可コードを取得する。
+///
+/// Scaffold を含まないため、呼び出し側で AppBar 等を自由に構成できる。
 ///
 /// ## 使用例
 /// ```dart
 /// final result = await Navigator.push<WillIdAuthResult>(
 ///   context,
 ///   MaterialPageRoute(
-///     builder: (_) => WillIdWebView(
-///       config: config,
-///       onResult: (result) => Navigator.pop(context, result),
-///       onError: (error) => Navigator.pop(context),
-///       onCancel: () => Navigator.pop(context),
+///     builder: (_) => Scaffold(
+///       appBar: AppBar(title: const Text('Will ID でログイン')),
+///       body: WillIdWebView(
+///         config: config,
+///         onResult: (result) => Navigator.pop(context, result),
+///         onError: (error) => Navigator.pop(context),
+///         onCancel: () => Navigator.pop(context),
+///       ),
 ///     ),
 ///   ),
 /// );
@@ -199,90 +203,77 @@ class _WillIdWebViewState extends State<WillIdWebView>
 
   @override
   Widget build(BuildContext context) {
-    return Scaffold(
-      appBar: AppBar(
-        title: const Text('Will ID でログイン'),
-        leading: IconButton(
-          icon: const Icon(Icons.close),
-          onPressed: () {
-            _handled = true;
-            _timeoutTimer?.cancel();
-            widget.onCancel();
-          },
-        ),
-      ),
-      body: Stack(
-        children: [
-          if (_hasNetworkError)
-            _NetworkErrorView(
-              onRetry: () {
+    return Stack(
+      children: [
+        if (_hasNetworkError)
+          _NetworkErrorView(
+            onRetry: () {
+              setState(() {
+                _hasNetworkError = false;
+                _isLoading = true;
+                _handled = false;
+              });
+              _webViewController?.loadUrl(
+                urlRequest: URLRequest(
+                  url: WebUri(_authorizeUri.toString()),
+                ),
+              );
+            },
+          )
+        else
+          InAppWebView(
+            initialUrlRequest: URLRequest(
+              url: WebUri(_authorizeUri.toString()),
+            ),
+            initialSettings: _buildWebViewSettings(),
+            onWebViewCreated: (controller) {
+              _webViewController = controller;
+            },
+            onLoadStart: (controller, url) {
+              // 302 リダイレクト先の URL をここでキャッチ（iOS 対応）
+              if (url != null) {
+                _handleCallbackUrl(url.toString());
+              }
+            },
+            shouldOverrideUrlLoading: (controller, navigationAction) async {
+              final url =
+                  navigationAction.request.url?.toString() ?? '';
+              if (url
+                  .toLowerCase()
+                  .startsWith(
+                      widget.config.redirectUri.toLowerCase())) {
+                _handleCallbackUrl(url);
+                return NavigationActionPolicy.CANCEL;
+              }
+              return NavigationActionPolicy.ALLOW;
+            },
+            onLoadStop: (controller, url) {
+              if (_isLoading && mounted) {
+                setState(() => _isLoading = false);
+              }
+            },
+            onReceivedError: (controller, request, error) {
+              final url = request.url.toString();
+              // コールバック URI へのナビゲーションはエラーとして報告されることがある
+              if (!_handleCallbackUrlSilent(url) && mounted) {
                 setState(() {
-                  _hasNetworkError = false;
-                  _isLoading = true;
-                  _handled = false;
+                  _isLoading = false;
+                  _hasNetworkError = true;
                 });
-                _webViewController?.loadUrl(
-                  urlRequest: URLRequest(
-                    url: WebUri(_authorizeUri.toString()),
-                  ),
-                );
-              },
-            )
-          else
-            InAppWebView(
-              initialUrlRequest: URLRequest(
-                url: WebUri(_authorizeUri.toString()),
-              ),
-              initialSettings: _buildWebViewSettings(),
-              onWebViewCreated: (controller) {
-                _webViewController = controller;
-              },
-              onLoadStart: (controller, url) {
-                // 302 リダイレクト先の URL をここでキャッチ（iOS 対応）
-                if (url != null) {
-                  _handleCallbackUrl(url.toString());
-                }
-              },
-              shouldOverrideUrlLoading: (controller, navigationAction) async {
-                final url =
-                    navigationAction.request.url?.toString() ?? '';
-                if (url
-                    .toLowerCase()
-                    .startsWith(
-                        widget.config.redirectUri.toLowerCase())) {
-                  _handleCallbackUrl(url);
-                  return NavigationActionPolicy.CANCEL;
-                }
-                return NavigationActionPolicy.ALLOW;
-              },
-              onLoadStop: (controller, url) {
-                if (_isLoading && mounted) {
-                  setState(() => _isLoading = false);
-                }
-              },
-              onReceivedError: (controller, request, error) {
-                final url = request.url.toString();
-                // コールバック URI へのナビゲーションはエラーとして報告されることがある
-                if (!_handleCallbackUrlSilent(url) && mounted) {
-                  setState(() {
-                    _isLoading = false;
-                    _hasNetworkError = true;
-                  });
-                }
-              },
-              onReceivedHttpError: (controller, request, errorResponse) {
-                // HTTP エラーはローディングを止めるが画面はそのまま
-                if (_isLoading && mounted) {
-                  setState(() => _isLoading = false);
-                }
-              },
-            ),
-          if (_isLoading && !_hasNetworkError)
-            const Center(
-              child: CircularProgressIndicator(),
-            ),
-        ],
-      ),
+              }
+            },
+            onReceivedHttpError: (controller, request, errorResponse) {
+              // HTTP エラーはローディングを止めるが画面はそのまま
+              if (_isLoading && mounted) {
+                setState(() => _isLoading = false);
+              }
+            },
+          ),
+        if (_isLoading && !_hasNetworkError)
+          const Center(
+            child: CircularProgressIndicator(),
+          ),
+      ],
     );
   }
 

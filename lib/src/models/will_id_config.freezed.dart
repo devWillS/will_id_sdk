@@ -31,10 +31,10 @@ mixin _$WillIdConfig {
   /// 要求するOAuth2スコープ
   List<String> get scopes => throw _privateConstructorUsedError;
 
-  /// OAuth2認可エンドポイントのパス（デフォルト: '/oauth2/authorize'）
+  /// OAuth2認可エンドポイントのパス（デフォルト: '/oauth/authorize'）
   String get authorizeEndpointPath => throw _privateConstructorUsedError;
 
-  /// トークンエンドポイントのパス（デフォルト: '/oauth2/token'）
+  /// トークンエンドポイントのパス（デフォルト: '/oauth/token'）
   ///
   /// Will ID サーバーの構成に応じて変更可能。
   String get tokenEndpointPath => throw _privateConstructorUsedError;
@@ -260,8 +260,8 @@ class _$WillIdConfigImpl extends _WillIdConfig {
       this.authBaseUrl = 'https://devwill.net',
       this.apiBaseUrl = 'https://api.devwill.net',
       final List<String> scopes = const ['openid', 'profile', 'email'],
-      this.authorizeEndpointPath = '/oauth2/authorize',
-      this.tokenEndpointPath = '/oauth2/token',
+      this.authorizeEndpointPath = '/oauth/authorize',
+      this.tokenEndpointPath = '/oauth/token',
       this.webViewUserAgent,
       this.webViewJavaScriptEnabled = true,
       this.webViewCookieEnabled = true,
@@ -299,12 +299,12 @@ class _$WillIdConfigImpl extends _WillIdConfig {
     return EqualUnmodifiableListView(_scopes);
   }
 
-  /// OAuth2認可エンドポイントのパス（デフォルト: '/oauth2/authorize'）
+  /// OAuth2認可エンドポイントのパス（デフォルト: '/oauth/authorize'）
   @override
   @JsonKey()
   final String authorizeEndpointPath;
 
-  /// トークンエンドポイントのパス（デフォルト: '/oauth2/token'）
+  /// トークンエンドポイントのパス（デフォルト: '/oauth/token'）
   ///
   /// Will ID サーバーの構成に応じて変更可能。
   @override
@@ -422,11 +422,11 @@ abstract class _WillIdConfig extends WillIdConfig {
   @override
   List<String> get scopes;
 
-  /// OAuth2認可エンドポイントのパス（デフォルト: '/oauth2/authorize'）
+  /// OAuth2認可エンドポイントのパス（デフォルト: '/oauth/authorize'）
   @override
   String get authorizeEndpointPath;
 
-  /// トークンエンドポイントのパス（デフォルト: '/oauth2/token'）
+  /// トークンエンドポイントのパス（デフォルト: '/oauth/token'）
   ///
   /// Will ID サーバーの構成に応じて変更可能。
   @override
