@@ -15,7 +15,7 @@ import 'auth_exception.dart';
 /// ```
 /// Flutter → WillIdWebView で認可コード取得
 ///   → BackendAuthClient.loginWithIdToken()
-///   → Step1: Will ID サーバーへ POST /oauth2/token → id_token 取得
+///   → Step1: Will ID サーバーへ POST /oauth/token → id_token 取得
 ///   → Step2: バックエンドへ POST /auth/willid/callback (will_id_token: idToken)
 ///   → AppSession として保存
 /// ```
