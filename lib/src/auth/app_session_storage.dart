@@ -18,7 +18,18 @@ class AppSessionStorage {
   AppSessionStorage({FlutterSecureStorage? storage})
       : _storage = storage ??
             const FlutterSecureStorage(
+              // flutter_secure_storage 9 系と 10 系の両方で同じコードを
+              // コンパイルするため、10 系で非推奨になった
+              // encryptedSharedPreferences をそのまま指定している。
+              // 10 系では既定の migrateOnAlgorithmChange: true と合わせて、
+              // 既存の EncryptedSharedPreferences の値を新しい暗号方式へ
+              // 自動で移す目印になるので、移し替えが済むまでは外さないこと。
+              // 11 系に上げるとき（9 系対応をやめるとき）に、この指定と
+              // 下の ignore を外す。
+              // ignore: deprecated_member_use
               aOptions: AndroidOptions(encryptedSharedPreferences: true),
+              // accessibility とキー名は変えないこと。変えると保存済みの
+              // ログイン情報が読めなくなる。
               iOptions: IOSOptions(
                 accessibility: KeychainAccessibility.first_unlock,
               ),
