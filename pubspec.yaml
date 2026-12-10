@@ -1,6 +1,6 @@
 name: will_id_sdk
 description: "OAuth2認証SDK for KIRAQ, tsumreco, conan_tcg"
-version: 0.1.0
+version: 1.1.0
 homepage:
 
 environment:
