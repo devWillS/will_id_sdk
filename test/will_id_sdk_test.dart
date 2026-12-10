@@ -12,8 +12,8 @@ void main() {
       expect(config.redirectUri, 'myapp://auth/callback');
       expect(config.authBaseUrl, 'https://devwill.net');
       expect(config.scopes, ['openid', 'profile', 'email']);
-      expect(config.tokenEndpointPath, '/oauth2/token');
-      expect(config.authorizeEndpointPath, '/oauth2/authorize');
+      expect(config.tokenEndpointPath, '/oauth/token');
+      expect(config.authorizeEndpointPath, '/oauth/authorize');
       expect(config.webViewJavaScriptEnabled, true);
       expect(config.webViewCookieEnabled, true);
     });
