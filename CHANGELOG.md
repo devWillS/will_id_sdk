@@ -1,6 +1,6 @@
 # CHANGELOG
 
-## 未リリース
+## 1.1.0 — 2026-12-10
 
 ### flutter_secure_storage 10 系に対応
 
@@ -12,6 +12,18 @@
 - **Android の保存値は、10 系で最初に起動して読み込んだときに新しい暗号方式へ移されます。** 10 系の既定 `migrateOnAlgorithmChange: true` により、EncryptedSharedPreferences に保存されていた値が自動で移し替えられます。
 - **11 系は、この移し替えを済ませたあとでないと使えません。** 10 系の時点で `encryptedSharedPreferences` は「11 系で削除する」と予告されています。9 系から 10 系を飛ばして 11 系に上げると、既存のログイン情報が読めなくなるおそれがあります。10 系で一度リリースし、利用者の端末で移し替えが済んでから 11 系に上げてください。
 - **10 系では Android の `resetOnError` の既定が `true` です。** 保存値を復号できないときは値が消え、利用者は再ログインが必要になります。
+
+### Flutter 3.50 に対応
+
+- Flutter 3.50.2 と 3.44.0 で動作を確認しました。
+- `freezed_annotation` の制約を `^2.4.0` から `^3.1.0` に上げました。利用側のアプリで `freezed_annotation` を 3 系に上書きしていた dependency_overrides は不要になります（残しても動きます）。2 系を使っているアプリでは解決できなくなります。
+- `WillIdConfig`、`WillIdAuthState` を freezed 4 で生成し直しました。公開メンバーは減っていません。
+- Flutter 3.47 で非推奨になった `package:flutter/material.dart` は、利用側アプリが `material_ui` に移るまで使い続けます。
+
+### 修正
+
+- `WillIdConfig` の既定パスのテストを実装（`/oauth/authorize`、`/oauth/token`）に合わせました。
+- example を flutter_riverpod 3 系で動くように直しました。
 
 ## 0.3.0 — 2026-04-07
 
