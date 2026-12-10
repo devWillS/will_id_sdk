@@ -1,5 +1,18 @@
 # CHANGELOG
 
+## 未リリース
+
+### flutter_secure_storage 10 系に対応
+
+- `flutter_secure_storage` の制約を `^9.0.0` から `">=9.0.0 <11.0.0"` に広げました。利用側のアプリで 9 系と 10 系のどちらでも選べます。11 系にはまだ対応していません。
+- 保存オプション（`AndroidOptions(encryptedSharedPreferences: true)`、`IOSOptions(accessibility: KeychainAccessibility.first_unlock)`）とキー名は変えていません。9 系のままのアプリは、これまでと同じように動きます。
+
+#### 10 系に上げるアプリへの注意
+
+- **Android の保存値は、10 系で最初に起動して読み込んだときに新しい暗号方式へ移されます。** 10 系の既定 `migrateOnAlgorithmChange: true` により、EncryptedSharedPreferences に保存されていた値が自動で移し替えられます。
+- **11 系は、この移し替えを済ませたあとでないと使えません。** 10 系の時点で `encryptedSharedPreferences` は「11 系で削除する」と予告されています。9 系から 10 系を飛ばして 11 系に上げると、既存のログイン情報が読めなくなるおそれがあります。10 系で一度リリースし、利用者の端末で移し替えが済んでから 11 系に上げてください。
+- **10 系では Android の `resetOnError` の既定が `true` です。** 保存値を復号できないときは値が消え、利用者は再ログインが必要になります。
+
 ## 0.3.0 — 2026-04-07
 
 ### 破壊的変更
