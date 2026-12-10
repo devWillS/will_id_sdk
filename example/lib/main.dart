@@ -1,3 +1,6 @@
+// SDK 本体と同じく、利用側アプリが material_ui に移るまでは
+// flutter/material を使う（理由は lib/src/auth/will_id_webview.dart を参照）。
+// ignore: deprecated_member_use
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:will_id_sdk/will_id_sdk.dart';

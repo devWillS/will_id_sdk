@@ -1,4 +1,5 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_riverpod/misc.dart' show Override;
 import 'package:will_id_sdk/will_id_sdk.dart';
 
 import 'example_config.dart';

@@ -5,7 +5,7 @@ part 'will_id_config.freezed.dart';
 
 /// Will ID OAuth2認証の設定
 @freezed
-class WillIdConfig with _$WillIdConfig {
+abstract class WillIdConfig with _$WillIdConfig {
   const WillIdConfig._();
 
   const factory WillIdConfig({

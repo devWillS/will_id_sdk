@@ -31,7 +31,7 @@ enum WillIdAuthStatus {
 ///
 /// tcg_verse の `AuthState` を AsyncNotifier パターンに書き直して実装。
 @freezed
-class WillIdAuthState with _$WillIdAuthState {
+abstract class WillIdAuthState with _$WillIdAuthState {
   const factory WillIdAuthState({
     @Default(WillIdAuthStatus.initial) WillIdAuthStatus status,
     AppSession? session,

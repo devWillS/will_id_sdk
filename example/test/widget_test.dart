@@ -1,26 +1,15 @@
-import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:will_id_sdk/will_id_sdk.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 
-import 'package:example/main.dart';
+import 'package:example/main.dart' as app;
 
 void main() {
-  testWidgets('ログイン画面が表示される', (WidgetTester tester) async {
-    await tester.pumpWidget(
-      ProviderScope(
-        overrides: [
-          willIdConfigProvider.overrideWithValue(
-            const WillIdConfig(
-              clientId: 'test-client-id',
-              redirectUri: 'willid.test://auth/callback',
-            ),
-          ),
-        ],
-        child: const ExampleApp(),
-      ),
-    );
+  testWidgets('設定が未入力のときはセットアップ画面が表示される', (tester) async {
+    SharedPreferences.setMockInitialValues({});
 
-    // authStateProviderがloadingを返す間はローディング表示
-    expect(find.byType(ExampleApp), findsOneWidget);
+    app.main();
+    await tester.pumpAndSettle();
+
+    expect(find.text('will_id_sdk Example'), findsOneWidget);
   });
 }
