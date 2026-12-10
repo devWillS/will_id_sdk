@@ -86,12 +86,13 @@ class ExampleConfigStore {
 
 /// example設定のProvider
 final exampleConfigProvider =
-    StateNotifierProvider<ExampleConfigNotifier, ExampleConfig>(
-  (ref) => ExampleConfigNotifier(),
+    NotifierProvider<ExampleConfigNotifier, ExampleConfig>(
+  ExampleConfigNotifier.new,
 );
 
-class ExampleConfigNotifier extends StateNotifier<ExampleConfig> {
-  ExampleConfigNotifier() : super(const ExampleConfig());
+class ExampleConfigNotifier extends Notifier<ExampleConfig> {
+  @override
+  ExampleConfig build() => const ExampleConfig();
 
   /// SharedPreferences から読み込んで state を更新
   Future<void> load() async {

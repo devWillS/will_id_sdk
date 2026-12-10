@@ -4,6 +4,13 @@ import 'dart:math';
 import 'dart:typed_data';
 
 import 'package:crypto/crypto.dart';
+// Flutter 3.47 以降、package:flutter/material.dart は非推奨になり
+// package:material_ui への移行が案内されている。ただし material_ui は
+// Material 一式の別コピーで、アプリ側が flutter/material の Theme を使っていると
+// この画面のローディング表示などがアプリのテーマを拾わなくなる。
+// また material_ui は Flutter 3.44 以上が必要になる。利用側アプリ
+// （TCG Verse、コナン TCG）が material_ui に移るまでは flutter/material を使う。
+// ignore: deprecated_member_use
 import 'package:flutter/material.dart';
 import 'package:flutter_inappwebview/flutter_inappwebview.dart';
 

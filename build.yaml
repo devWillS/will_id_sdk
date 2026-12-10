@@ -1,0 +1,10 @@
+# コード生成の対象を SDK 本体に限る。
+# example/ios/.symlinks などに置かれる他パッケージのファイルまで
+# build_runner が読みに行き、生成が失敗するのを防ぐ。
+targets:
+  $default:
+    sources:
+      - $package$
+      - pubspec.yaml
+      - lib/**
+      - test/**
